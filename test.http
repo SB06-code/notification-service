@@ -1,0 +1,47 @@
+###
+
+POST http://localhost:8080/api/notifications/send
+Content-Type: application/json
+
+{
+    "recipientId": "user124",
+    "groupName": null,
+    "interest": null,
+    "title": "안녕하세요 user124님",
+    "content": "반갑습니다.",
+    "type": "INFO",
+    "priority": 1,
+    "expiresIn": 5
+}
+
+###
+
+POST http://localhost:8080/api/notifications/send
+Content-Type: application/json
+
+{
+    "recipientId": null,
+    "groupName": null,
+    "interest": "security",
+    "title": "안녕하세요 security에 관심있는 분들",
+    "content": "반갑습니다.",
+    "type": "INFO",
+    "priority": 1,
+    "expiresIn": 5
+}
+
+###
+
+POST http://localhost:8080/api/notifications/send
+Content-Type: application/json
+
+{
+  "recipientId": null,
+  "groupName": "development",
+  "interest": null,
+  "title": "안녕하세요 development 팀!",
+  "content": "반갑습니다.",
+  "type": "INFO",
+  "priority": 1,
+  "expiresIn": 5
+}

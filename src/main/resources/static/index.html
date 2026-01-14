@@ -1,0 +1,484 @@
+<!-- src/main/resources/static/index.html -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>실시간 알림 시스템 - 아키텍처 실습</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+        }
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-right: 12px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .disconnect {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-weight: 600;
+        }
+        .connected {
+            background-color: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+        .disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+        .notification {
+            padding: 15px;
+            margin: 12px 0;
+            border-radius: 8px;
+            border-left: 5px solid #667eea;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            transition: transform 0.2s;
+        }
+        .notification:hover {
+            transform: translateX(5px);
+        }
+        .notification.urgent {
+            border-left-color: #dc3545;
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            animation: pulse 1s infinite;
+        }
+        .notification.high {
+            border-left-color: #fd7e14;
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+        }
+        .notification-time {
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 8px;
+        }
+        .notification-title {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        .notification-content {
+            margin-bottom: 8px;
+        }
+        .notification-meta {
+            font-size: 12px;
+            color: #495057;
+            display: flex;
+            gap: 15px;
+        }
+        .priority-urgent { color: #dc3545; font-weight: bold; }
+        .priority-high { color: #fd7e14; font-weight: bold; }
+        .priority-normal { color: #28a745; }
+        .priority-low { color: #6c757d; }
+
+        #notifications {
+            max-height: 500px;
+            overflow-y: auto;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            background-color: #fafafa;
+        }
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        .grid-full {
+            grid-column: 1 / -1;
+        }
+        @media (max-width: 768px) {
+            .grid-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+        .stat-item {
+            padding: 15px;
+        }
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>실시간 알림 시스템 아키텍처 실습</h1>
+    <p>발행-구독 패턴 | 계층별 책임 분리 | 비동기 처리 | 온라인/오프라인 처리</p>
+</div>
+
+<div class="grid-layout">
+    <div class="container">
+        <h2>🔗 SSE 연결 설정</h2>
+
+        <div class="form-group">
+            <label for="userId">사용자 ID:</label>
+            <input type="text" id="userId" placeholder="예: user123" value="user123">
+        </div>
+
+        <div class="form-group">
+            <label for="groupName">소속 그룹:</label>
+            <select id="groupName">
+                <option value="development">Development Team</option>
+                <option value="marketing">Marketing Team</option>
+                <option value="sales">Sales Team</option>
+                <option value="support">Support Team</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="interests">관심사 (쉼표로 구분):</label>
+            <input type="text" id="interests" placeholder="예: news,events,updates" value="news,events,security">
+        </div>
+
+        <button id="connectBtn" onclick="connect()">🚀 SSE 연결</button>
+        <button id="disconnectBtn" onclick="disconnect()" disabled class="disconnect">❌ 연결 해제</button>
+
+        <div id="connectionStatus" class="status disconnected">
+            ⚫ 연결되지 않음
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>📊 연결 정보 & 통계</h2>
+        <div id="connectionInfo">
+            <p>연결 후 정보가 표시됩니다.</p>
+        </div>
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number" id="receivedCount">0</div>
+                <div class="stat-label">받은 알림</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="urgentCount">0</div>
+                <div class="stat-label">긴급 알림</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="connectionTime">0초</div>
+                <div class="stat-label">연결 시간</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container grid-full">
+    <h2>📬 실시간 알림 수신함</h2>
+    <button onclick="clearNotifications()">🗑️ 알림 지우기</button>
+    <button onclick="fetchUnreadNotifications()">📥 미읽음 알림 가져오기</button>
+    <div id="notifications">
+        <p style="color: #6c757d; text-align: center;">
+            🔔 실시간 알림이 여기에 표시됩니다.<br>
+            <small>다양한 우선순위와 타입의 알림을 받아보세요!</small>
+        </p>
+    </div>
+</div>
+
+<script>
+    let eventSource = null;
+    let connectedAt = null;
+    let receivedCount = 0;
+    let urgentCount = 0;
+    let connectionTimer = null;
+
+    function connect() {
+        const userId = document.getElementById('userId').value;
+        const groupName = document.getElementById('groupName').value;
+        const interests = document.getElementById('interests').value;
+
+        if (!userId || !groupName || !interests) {
+            alert('모든 필드를 입력해주세요.');
+            return;
+        }
+
+        if (eventSource) {
+            eventSource.close();
+        }
+
+        const url = `/api/notifications/stream/${encodeURIComponent(userId)}?groupName=${encodeURIComponent(groupName)}&interests=${encodeURIComponent(interests)}`;
+        eventSource = new EventSource(url);
+
+        eventSource.onopen = function() {
+            updateConnectionStatus(true);
+            updateConnectionInfo(userId, groupName, interests);
+            startConnectionTimer();
+            console.log('✅ SSE 연결 성공');
+        };
+
+        eventSource.onerror = function() {
+            updateConnectionStatus(false);
+            stopConnectionTimer();
+            console.log('❌ SSE 연결 오류');
+        };
+
+        // 다양한 이벤트 타입 처리
+        eventSource.addEventListener('connected', function(event) {
+            addNotification('시스템', '연결 확인', event.data, 'INFO', 'NORMAL');
+        });
+
+        eventSource.addEventListener('notification', function(event) {
+            const data = JSON.parse(event.data);
+            addNotification(data.type, data.title, data.content, data.type, data.priority, data);
+        });
+
+        eventSource.addEventListener('pending-notification', function(event) {
+            const data = JSON.parse(event.data);
+            addNotification('대기 알림', data.title, data.content + ' (저장된 알림)', data.type, data.priority, data);
+        });
+
+        eventSource.addEventListener('heartbeat', function(event) {
+            console.log('💓 하트비트 수신');
+        });
+
+        eventSource.addEventListener('error', function(event) {
+            addNotification('오류', 'System Error', event.data, 'ERROR', 'HIGH');
+        });
+    }
+
+    function disconnect() {
+        if (eventSource) {
+            eventSource.close();
+            eventSource = null;
+            updateConnectionStatus(false);
+            stopConnectionTimer();
+            console.log('🔌 SSE 연결 해제');
+        }
+    }
+
+    function updateConnectionStatus(connected) {
+        const statusDiv = document.getElementById('connectionStatus');
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+
+        if (connected) {
+            statusDiv.innerHTML = '🟢 연결됨 - 실시간 알림 수신 중';
+            statusDiv.className = 'status connected';
+            connectBtn.disabled = true;
+            disconnectBtn.disabled = false;
+            connectedAt = new Date();
+        } else {
+            statusDiv.innerHTML = '⚫ 연결되지 않음';
+            statusDiv.className = 'status disconnected';
+            connectBtn.disabled = false;
+            disconnectBtn.disabled = true;
+            connectedAt = null;
+        }
+    }
+
+    function updateConnectionInfo(userId, groupName, interests) {
+        const infoDiv = document.getElementById('connectionInfo');
+        infoDiv.innerHTML = `
+               <p><strong>👤 사용자:</strong> ${userId}</p>
+               <p><strong>👥 그룹:</strong> ${groupName}</p>
+               <p><strong>🎯 관심사:</strong> ${interests}</p>
+               <p><strong>🕐 연결 시간:</strong> ${new Date().toLocaleString()}</p>
+           `;
+    }
+
+    function addNotification(type, title, content, notificationType, priority, data = null) {
+        const notificationsDiv = document.getElementById('notifications');
+
+        // 첫 번째 알림인 경우 안내 메시지 제거
+        if (notificationsDiv.children.length === 1 &&
+            notificationsDiv.children[0].tagName === 'P') {
+            notificationsDiv.innerHTML = '';
+        }
+
+        const notificationDiv = document.createElement('div');
+        notificationDiv.className = `notification ${priority.toLowerCase()}`;
+
+        let priorityIcon = '';
+        let typeIcon = '';
+
+        // 우선순위 아이콘
+        switch(priority) {
+            case 'URGENT': priorityIcon = '🚨'; break;
+            case 'HIGH': priorityIcon = '⚠️'; break;
+            case 'NORMAL': priorityIcon = '📢'; break;
+            case 'LOW': priorityIcon = '💬'; break;
+        }
+
+        // 타입 아이콘
+        switch(notificationType) {
+            case 'ERROR': typeIcon = '❌'; break;
+            case 'WARNING': typeIcon = '⚠️'; break;
+            case 'SUCCESS': typeIcon = '✅'; break;
+            case 'INFO': typeIcon = 'ℹ️'; break;
+            case 'URGENT': typeIcon = '🚨'; break;
+        }
+
+        notificationDiv.innerHTML = `
+               <div class="notification-time">
+                   ${new Date().toLocaleString()} ${typeIcon}
+               </div>
+               <div class="notification-title">
+                   ${priorityIcon} ${title}
+               </div>
+               <div class="notification-content">${content}</div>
+               <div class="notification-meta">
+                   <span>타입: <strong>${type}</strong></span>
+                   <span>우선순위: <span class="priority-${priority.toLowerCase()}">${priority}</span></span>
+                   ${data ? `<span>ID: ${data.id}</span>` : ''}
+               </div>
+           `;
+
+        notificationsDiv.insertBefore(notificationDiv, notificationsDiv.firstChild);
+
+        // 통계 업데이트
+        receivedCount++;
+        if (priority === 'URGENT') urgentCount++;
+        updateStats();
+
+        // 최대 100개 알림만 유지
+        while (notificationsDiv.children.length > 100) {
+            notificationsDiv.removeChild(notificationsDiv.lastChild);
+        }
+
+        // 긴급 알림 시 브라우저 알림
+        if (priority === 'URGENT' && Notification.permission === 'granted') {
+            new Notification(title, { body: content, icon: '🚨' });
+        }
+    }
+
+    function clearNotifications() {
+        const notificationsDiv = document.getElementById('notifications');
+        notificationsDiv.innerHTML = '<p style="color: #6c757d; text-align: center;">🔔 알림함이 비워졌습니다.</p>';
+        receivedCount = 0;
+        urgentCount = 0;
+        updateStats();
+    }
+
+    function fetchUnreadNotifications() {
+        const userId = document.getElementById('userId').value;
+        if (!userId) {
+            alert('사용자 ID를 입력해주세요.');
+            return;
+        }
+
+        fetch(`/api/notifications/unread/${userId}`)
+            .then(response => response.json())
+            .then(notifications => {
+                if (notifications.length === 0) {
+                    addNotification('시스템', 'No Unread Notifications', '저장된 미읽음 알림이 없습니다.', 'INFO', 'LOW');
+                } else {
+                    addNotification('시스템', 'Unread Notifications', `${notifications.length}개의 미읽음 알림을 가져왔습니다.`, 'INFO', 'NORMAL');
+                }
+            })
+            .catch(error => {
+                addNotification('시스템', 'Error', '미읽음 알림을 가져오는데 실패했습니다.', 'ERROR', 'HIGH');
+            });
+    }
+
+    function startConnectionTimer() {
+        connectionTimer = setInterval(() => {
+            if (connectedAt) {
+                const elapsed = Math.floor((new Date() - connectedAt) / 1000);
+                document.getElementById('connectionTime').textContent = elapsed + '초';
+            }
+        }, 1000);
+    }
+
+    function stopConnectionTimer() {
+        if (connectionTimer) {
+            clearInterval(connectionTimer);
+            connectionTimer = null;
+            document.getElementById('connectionTime').textContent = '0초';
+        }
+    }
+
+    function updateStats() {
+        document.getElementById('receivedCount').textContent = receivedCount;
+        document.getElementById('urgentCount').textContent = urgentCount;
+    }
+
+    // 브라우저 알림 권한 요청
+    if (Notification.permission === 'default') {
+        Notification.requestPermission();
+    }
+
+    // 페이지 종료 시 연결 해제
+    window.addEventListener('beforeunload', function() {
+        if (eventSource) {
+            eventSource.close();
+        }
+    });
+</script>
+</body>
+</html>
